@@ -1,0 +1,9 @@
+# 빌드 산출물 (macos/build.sh 로 다시 만듭니다)
+.build/
+dist/
+
+# 실행 중 생기는 것
+__pycache__/
+progress/
+
+.DS_Store

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SQL Dojo — PostgreSQL 실전 훈련</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a55c0'/%3E%3Cpath d='M9 11c0-2 3-3.5 7-3.5s7 1.500 7 3.500v10c0 2-3 3.500-7 3.500s-7-1.500-7-3.500z' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M9 11c0 2 3 3.500 7 3.500s7-1.500 7-3.500M9 16c0 2 3 3.500 7 3.500s7-1.500 7-3.500' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">SQL Dojo <small>PostgreSQL 실전 훈련</small></a>
+    <nav id="nav" aria-label="주 메뉴"></nav>
+    <span id="streak"></span>
+    <button id="lang" class="lang" type="button" title="한국어 ↔ English  (⌥L)" aria-label="언어 바꾸기 / Switch language"></button>
+    <span id="engine" class="engine wait">PostgreSQL을 시작하는 중…</span>
+  </header>
+  <main id="view"><div class="boot">불러오는 중…</div></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>이 학습 도구는 JavaScript가 필요합니다.</noscript>
+  <script type="module" src="app/main.js"></script>
+  <script>
+    // file:// 로 직접 열면 브라우저가 모듈과 엔진을 불러오지 못합니다.
+    if (location.protocol === 'file:') {
+      document.getElementById('view').innerHTML =
+        '<div class="empty" style="margin-top:60px"><h2>이 파일을 직접 열 수는 없습니다</h2>' +
+        '<p class="muted">같은 폴더의 <b>시작.command</b>를 더블클릭하세요. 로컬 서버가 켜지고 브라우저가 자동으로 열립니다.</p></div>';
+    }
+  </script>
+</body>
+</html>

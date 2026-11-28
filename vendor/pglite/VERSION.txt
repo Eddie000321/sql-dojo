@@ -1,0 +1,1 @@
+pglite 0.6.0 (npm @electric-sql/pglite, Apache-2.0) — vendored 2026-11-25
