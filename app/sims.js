@@ -7,6 +7,7 @@ export class SimError extends Error {
   constructor(ko, en) { super(ko); this.ko = ko; this.en = en; }
 }
 const fmt = (n) => Number(n).toLocaleString('en-US');
+const pl = (n, word, shown = fmt(n)) => `${shown} ${n === 1 ? word : word + 's'}`; // English: 1 page, 2 pages
 const parseInts = (text, max, L) => {
   const list = String(text ?? '').split(/[\s,]+/).filter(Boolean).map(Number);
   if (!list.length || list.some((k) => !Number.isInteger(k) || k < 0 || k > 9999)) throw new SimError('0 이상의 정수를 쉼표나 공백으로 나눠 적으세요.', 'Enter non-negative integers separated by commas or spaces.');
@@ -210,14 +211,14 @@ function sortSim({ n, b }, L) {
     return out;
   };
   const row = (label, sizes, color) => ({ label, cells: group(sizes).map((g) => ({ t: g.count > 1 ? `${fmt(g.size)}${pg} × ${fmt(g.count)}` : `${fmt(g.size)}${pg}`, w: Math.max(g.size * g.count, N * 0.16), c: color })) });
-  const rows = [{ label: L('입력', 'Input'), cells: [{ t: L(`${fmt(N)}쪽 (정렬 안 됨)`, `${fmt(N)} pages (unsorted)`), c: 'muted' }] }];
-  const frames = [{ note: L(`데이터 ${fmt(N)}쪽을 버퍼 ${fmt(B)}쪽으로 정렬합니다. 메모리에 한 번에 올릴 수 있는 것은 ${fmt(B)}쪽뿐입니다.`, `Sort ${fmt(N)} pages of data with ${fmt(B)} buffer pages. Only ${fmt(B)} pages fit in memory at a time.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 0 }];
+  const rows = [{ label: L('입력', 'Input'), cells: [{ t: L(`${fmt(N)}쪽 (정렬 안 됨)`, `${pl(N, 'page')} (unsorted)`), c: 'muted' }] }];
+  const frames = [{ note: L(`데이터 ${fmt(N)}쪽을 버퍼 ${fmt(B)}쪽으로 정렬합니다. 메모리에 한 번에 올릴 수 있는 것은 ${fmt(B)}쪽뿐입니다.`, `Sort ${pl(N, 'page')} of data with ${fmt(B)} buffer pages. Only ${fmt(B)} pages fit in memory at a time.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 0 }];
 
   let runs = Array(Math.floor(N / B)).fill(B);
   if (N % B) runs.push(N % B);
   let passes = 1;
   rows.push(row(L('패스 0', 'Pass 0'), runs, 'accent'));
-  frames.push({ note: L(`패스 0: ${fmt(B)}쪽씩 읽어 메모리에서 정렬하고 디스크에 씁니다. 런이 ⌈${fmt(N)} ÷ ${fmt(B)}⌉ = ${fmt(runs.length)}개 생깁니다.`, `Pass 0: read ${fmt(B)} pages at a time, sort them in memory and write them out. This makes ⌈${fmt(N)} ÷ ${fmt(B)}⌉ = ${fmt(runs.length)} runs.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 1 });
+  frames.push({ note: L(`패스 0: ${fmt(B)}쪽씩 읽어 메모리에서 정렬하고 디스크에 씁니다. 런이 ⌈${fmt(N)} ÷ ${fmt(B)}⌉ = ${fmt(runs.length)}개 생깁니다.`, `Pass 0: read ${fmt(B)} pages at a time, sort them in memory and write them out. This makes ⌈${fmt(N)} ÷ ${fmt(B)}⌉ = ${pl(runs.length, 'run')}.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 1 });
   while (runs.length > 1) {
     const before = runs.length;
     const next = [];
@@ -228,7 +229,7 @@ function sortSim({ n, b }, L) {
     passes++;
   }
   const io = 2 * N * passes;
-  frames.push({ note: L(`정렬이 끝났습니다. 패스는 모두 ${passes}번이고, 패스마다 모든 쪽을 한 번 읽고 한 번 쓰므로 총 I/O는 2 × ${fmt(N)} × ${passes} = ${fmt(io)}입니다. B를 늘려서 패스가 어떻게 줄어드는지 보세요.`, `The sort is finished. There are ${passes} passes, and each pass reads and writes every page once, so the total is 2 × ${fmt(N)} × ${passes} = ${fmt(io)} I/Os. Increase B and watch the number of passes drop.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 4, stats: [[L('패스', 'Passes'), passes], [L('총 I/O', 'Total I/O'), fmt(io)]] });
+  frames.push({ note: L(`정렬이 끝났습니다. 패스는 모두 ${passes}번이고, 패스마다 모든 쪽을 한 번 읽고 한 번 쓰므로 총 I/O는 2 × ${fmt(N)} × ${passes} = ${fmt(io)}입니다. B를 늘려서 패스가 어떻게 줄어드는지 보세요.`, `The sort is finished. ${passes === 1 ? 'There is 1 pass' : `There are ${passes} passes`}, and each pass reads and writes every page once, so the total is 2 × ${fmt(N)} × ${passes} = ${fmt(io)} I/Os. Increase B and watch the number of passes drop.`), figs: [{ type: 'boxes', rows: [...rows] }], line: 4, stats: [[L('패스', 'Passes'), passes], [L('총 I/O', 'Total I/O'), fmt(io)]] });
   return frames;
 }
 

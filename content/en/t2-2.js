@@ -91,7 +91,7 @@ MERGE lets you split the work into UPDATE, DELETE and INSERT by condition, so it
    - (B) INSERT … SELECT * FROM S ON CONFLICT (id) DO UPDATE SET val = EXCLUDED.val
    - (C) Run (B) one more time.
 2. Suppose val is a number and the update was SET val = T.val + EXCLUDED.val. What happens in (C)? Explain in one sentence why this is not idempotent.
-3. Cover the page and write the skeleton of an upsert from memory: INSERT INTO … SELECT … ON CONFLICT (…) DO UPDATE SET … = EXCLUDED.…` },
+3. Cover the paper and write the skeleton of an upsert from memory: INSERT INTO … SELECT … ON CONFLICT (…) DO UPDATE SET … = EXCLUDED.…` },
     },
     'e06-incremental-load': {
       read: `
@@ -129,7 +129,7 @@ Three rules:
 Say an order from June 15 only reaches the source in August because of a system outage. The watermark has already passed the end of July, so the row is **missed forever**.
 
 There are two ways to handle it:
-- **Lookback window.** On every run, reread from N days before the watermark and upsert. It is simple, but it misses rows that are later than N days.
+- **Lookback window.** On every run, reread from N days before the watermark and upsert. It is simple, but it misses rows that arrive more than N days late.
 - **Ingestion time.** Base the watermark on the time recorded in the source (ingestion time, updated_at), not on the event time.
 
 > An incremental load **cannot see deletes.** A row deleted in the source does not show up as a new "changed row". That is why you need a soft delete column or CDC.
@@ -176,7 +176,7 @@ Write the September incremental run. Use a **45-day lookback** so that it also f
 | > W | < U | |
 | >= W | < U | |
 
-5. Cover the page and write the two statements ("load + watermark move") inside BEGIN … COMMIT from memory. If the two statements ran in different transactions, what accident could happen? Write one line for each.` },
+5. Cover the paper and write the two statements ("load + watermark move") inside BEGIN … COMMIT from memory. If the two statements ran in different transactions, what accident could happen? Write one line for each.` },
     },
     'e07-scd2': {
       read: `
@@ -257,7 +257,7 @@ First query both tables to understand the situation, then write the statements.`
 
 Change set (changed_on = 2025-06-01): 7 → Busan, 8 → Tokyo, 9 → Berlin
 
-3. Cover the page and write the two statements (the closing UPDATE and the inserting INSERT) from memory.
+3. Cover the paper and write the two statements (the closing UPDATE and the inserting INSERT) from memory.
 4. Explain in two sentences why the result is wrong if you swap the order (INSERT first).` },
     },
     'e08-recursive-cte': {
@@ -286,7 +286,7 @@ SELECT * FROM org;
 2. Run the recursive term. Here [[org]] refers to **only the new rows from the previous step**.
 3. If new rows appear, add them to the output, replace the working table, and go back to step 2. **If there are 0 new rows, stop.**
 
-### Common devices
+### Common techniques
 - **depth** adds +1 at each step. Use it for indentation and for a depth limit.
 - **path** accumulates the route taken, as a string or an array. Use it for sorting and for cycle detection.
 - Direction: top-down (finding subordinates) and bottom-up (finding managers) differ only in which side of the join condition is which.
@@ -345,7 +345,7 @@ A
 
 2. At which iteration does it stop? State the stop condition in one sentence.
 3. What happens if an edge F → A is added? Write two ways to prevent it.
-4. Cover the page and write the org chart recursive CTE (anchor + UNION ALL + recursive term) from memory.` },
+4. Cover the paper and write the org chart recursive CTE (anchor + UNION ALL + recursive term) from memory.` },
     },
   },
 };

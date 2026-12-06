@@ -3,7 +3,7 @@ import { TRACKS, GUIDE, PHRASEBOOK, PRONOUNCE } from '../content/index.js';
 import { EASY_GROUPS, easyDdl } from '../content/easy.js';
 import { TABLE_NOTES } from '../content/seed.js';
 import { EN, enSql } from '../content/en/index.js';
-import { lang, T, errText } from './i18n.js';
+import { lang, T, errText, pl } from './i18n.js';
 import { mountLab, simForLesson } from './lab.js';
 import { mountTwin, twinAvailable } from './twin.js';
 import { engine } from './engine.js';
@@ -52,12 +52,12 @@ const KO_NOTES = { ...TABLE_NOTES };
 const keep = (o, keys) => Object.fromEntries(keys.map((k) => [k, Array.isArray(o[k]) ? [...o[k]] : o[k]]));
 for (const t of TRACKS) t._ko = keep(t, ['title', 'en', 'blurb', 'goal']);
 for (const L of LESSONS) {
-  L._ko = { title: L.title, en: L.en, read: L.read, task: L.paper.task, answer: L.paper.answer, verify: L.paper.verify, steps: L.follow.steps.map((s) => ({ say: s.say, note: s.note, sql: s.sql })), cards: L.cards?.map((c) => ({ ...c })) };
+  L._ko = { title: L.title, en: L.en, cmu: L.cmu, read: L.read, task: L.paper.task, answer: L.paper.answer, verify: L.paper.verify, steps: L.follow.steps.map((s) => ({ say: s.say, note: s.note, sql: s.sql })), cards: L.cards?.map((c) => ({ ...c })) };
   for (const p of L.problems) p._ko = { ...keep(p, ['prompt', 'hints', 'explain', 'choices', 'unit']), message: p.expect?.message };
 }
 for (const g of EASY_GROUPS) {
   g._ko = keep(g, ['title', 'en', 'tip']);
-  for (const p of g.problems) p._ko = keep(p, ['title', 'en', 'prompt', 'hints', 'explain']);
+  for (const p of g.problems) p._ko = keep(p, ['title', 'en', 'prompt', 'hints', 'explain', 'pattern']);
 }
 
 const setCode = (code) => { lang.code = code; };
@@ -83,6 +83,7 @@ function applyLang(lang) {
     L.noEnglish = en && !e;
     L.title = en ? L._ko.en : L._ko.title;
     L.en = en ? L._ko.title : L._ko.en;
+    if (L._ko.cmu) L.cmu = e?.cmu || L._ko.cmu;
     L.read = e?.read || L._ko.read;
     L.paper.task = e?.paper?.task || L._ko.task;
     if (L._ko.answer) L.paper.answer = e?.paper?.answer || L._ko.answer;
@@ -111,6 +112,7 @@ function applyLang(lang) {
       const pe = en ? EN.easy.problems[p.id] : null;
       p.title = en ? p._ko.en : p._ko.title;
       p.en = en ? p._ko.title : p._ko.en;
+      p.pattern = (en && EN.easy.patterns[p._ko.pattern]) || p._ko.pattern;
       p.prompt = pe?.prompt || p._ko.prompt;
       p.explain = pe?.explain || p._ko.explain;
       p.hints = pe?.hints?.length === p._ko.hints.length ? pe.hints : p._ko.hints;
@@ -656,7 +658,7 @@ function mountLesson(root, parts) {
       <div class="lesson-head">
         <a class="crumb" href="#/">← ${esc(L.track.title)}</a>
         <h1>${esc(L.title)}</h1>
-        <p class="sub">${esc(L.en)} · ${T(`약 ${L.minutes}분`, `about ${L.minutes} min`)}${L.cmu ? ` · <span class="cmu" title="${T('CMU Study Lab에서 이 강의를 함께 보세요', 'Watch this lecture in CMU Study Lab alongside')}">${T('이론', 'Theory')}: CMU 15-445 ${esc(L.cmu)}</span>` : ''}</p>
+        <p class="sub">${esc(L.en)} · ${T(`약 ${L.minutes}분`, `about ${L.minutes} min`)}${L.cmu ? ` · <span class="cmu" title="${T('CMU Study Lab에서 이 강의를 함께 보세요', 'Watch this lecture in CMU Study Lab alongside')}">${T('이론', 'Theory')}: ${/^L\d/.test(L.cmu) ? 'CMU 15-445 ' : ''}${esc(L.cmu)}</span>` : ''}</p>
         ${simForLesson(L.id) ? `<p class="sim-link"><a class="btn small" href="#/lab/${simForLesson(L.id).id}">▶ ${T('시뮬레이터로 한 단계씩 돌려 보기', 'Step through it in the simulator')}</a></p>` : ''}
       </div>
       <nav class="stepper" data-ref="stepper" aria-label="${T('학습 단계', 'Study steps')}"></nav>
@@ -688,7 +690,7 @@ function mountLesson(root, parts) {
       if (i > upto || gen !== engine.gen) break;
       try { await engine.run(s.sql); n++; } catch { /* 일부러 오류를 내는 단계도 있습니다 */ }
     }
-    if (n && gen === engine.gen) toast(T(`이전에 마친 ${n}개 단계를 다시 실행해 실습 상태를 복원했습니다.`, `Re-ran the ${n} steps you had finished to restore the practice state.`));
+    if (n && gen === engine.gen) toast(T(`이전에 마친 ${n}개 단계를 다시 실행해 실습 상태를 복원했습니다.`, `Re-ran the ${pl(n, 'step')} you had finished to restore the practice state.`));
   }
 
   const uiFor = (p) => (st.ui[p.id] ||= newUi());
@@ -1682,7 +1684,7 @@ function mountPlan(root) {
         <h3>${T('1. 목표', '1. Goal')}</h3>
         <div class="goals">${GOALS.map((g) => {
           const n = goalUnits(g.id, false).length;
-          return `<label class="goal-opt ${draft.goal === g.id ? 'on' : ''}"><input type="radio" name="goal" value="${g.id}" ${draft.goal === g.id ? 'checked' : ''}><b>${esc(T(g.title, g.en))}</b><small>${esc(T(g.en, g.title))}</small><span>${esc(T(g.blurb, g.blurbEn))}</span><em>${T(`남은 레슨 ${n}개`, `${n} lessons left`)}</em></label>`;
+          return `<label class="goal-opt ${draft.goal === g.id ? 'on' : ''}"><input type="radio" name="goal" value="${g.id}" ${draft.goal === g.id ? 'checked' : ''}><b>${esc(T(g.title, g.en))}</b><small>${esc(T(g.en, g.title))}</small><span>${esc(T(g.blurb, g.blurbEn))}</span><em>${T(`남은 레슨 ${n}개`, `${pl(n, 'lesson')} left`)}</em></label>`;
         }).join('')}</div>
         <h3>${T('2. 속도', '2. Pace')}</h3>
         <div class="row plan-pace">

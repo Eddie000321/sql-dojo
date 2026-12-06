@@ -2,7 +2,7 @@
 import { engine } from './engine.js';
 import { store } from './store.js';
 import { esc, highlightSql, highlightPlan } from './text.js';
-import { T, errText } from './i18n.js';
+import { T, errText, pl } from './i18n.js';
 import { TABLE_NOTES } from '../content/seed.js';
 
 // 자주 만나는 오류에 붙이는 한국어 길잡이 (영어 원문은 그대로 보여 줍니다)
@@ -99,7 +99,7 @@ const KIND_LABEL = { select: 'SELECT', with: 'SELECT', values: 'VALUES', table: 
 
 function resultHtml(r, showSql) {
   const tag = KIND_LABEL[r.kind] || (r.kind || '').toUpperCase();
-  const meta = r.fields.length ? T(`${nf.format(r.rowCount)}행`, `${nf.format(r.rowCount)} rows`) : r.affected ? T(`${nf.format(r.affected)}행 반영`, `${nf.format(r.affected)} rows affected`) : T('완료', 'done');
+  const meta = r.fields.length ? T(`${nf.format(r.rowCount)}행`, pl(r.rowCount, 'row', nf.format(r.rowCount))) : r.affected ? T(`${nf.format(r.affected)}행 반영`, `${pl(r.affected, 'row', nf.format(r.affected))} affected`) : T('완료', 'done');
   let h = `<div class="res"><div class="res-head"><span class="res-tag">${esc(tag)}</span><span>${meta} · ${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms</span>`;
   if (showSql) h += `<code class="res-sql">${esc(r.sql.replace(/\s+/g, ' ').slice(0, 90))}</code>`;
   h += '</div>';
@@ -326,8 +326,8 @@ export class Workspace {
     else h += `<div class="verdict bad"><b>${T('아직 아닙니다.', 'Not yet.')}</b> ${esc(r.message || '')}</div>`;
     if (r.error) h += errorHtml(r.error);
     if (r.user?.check) h += `<div class="res-label">${T('확인 쿼리 결과 (내 SQL 실행 후)', 'Check query result (after your SQL)')}</div>${resultHtml(r.user.check, false)}`;
-    else if (r.actual) h += `<div class="res-label">${T(`내 결과 · ${nf.format(r.actual.rowCount)}행`, `Your result · ${nf.format(r.actual.rowCount)} rows`)}</div>${tableHtml(r.actual.fields, r.actual.rows, { rowCount: r.actual.rowCount, truncated: r.actual.rowCount > r.actual.rows.length })}`;
-    if (!r.pass && r.expected) h += `<div class="res-label">${T(`기대 결과 · ${nf.format(r.expected.rowCount)}행`, `Expected result · ${nf.format(r.expected.rowCount)} rows`)}</div>${tableHtml(r.expected.fields, r.expected.rows, { rowCount: r.expected.rowCount, truncated: r.expected.rowCount > r.expected.rows.length })}`;
+    else if (r.actual) h += `<div class="res-label">${T(`내 결과 · ${nf.format(r.actual.rowCount)}행`, `Your result · ${pl(r.actual.rowCount, 'row', nf.format(r.actual.rowCount))}`)}</div>${tableHtml(r.actual.fields, r.actual.rows, { rowCount: r.actual.rowCount, truncated: r.actual.rowCount > r.actual.rows.length })}`;
+    if (!r.pass && r.expected) h += `<div class="res-label">${T(`기대 결과 · ${nf.format(r.expected.rowCount)}행`, `Expected result · ${pl(r.expected.rowCount, 'row', nf.format(r.expected.rowCount))}`)}</div>${tableHtml(r.expected.fields, r.expected.rows, { rowCount: r.expected.rowCount, truncated: r.expected.rowCount > r.expected.rows.length })}`;
     this.ref.out.innerHTML = h;
   }
 

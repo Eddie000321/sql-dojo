@@ -57,7 +57,7 @@ The grader tries several INSERTs to check that each constraint really blocks bad
           explain: `Naming the constraint yourself makes it easier to handle in error messages and migrations. On a large production table, add it as NOT VALID first and VALIDATE it later. This shortens the lock time.`,
         },
       },
-      paper: { task: `1. Cover the page and write the CREATE TABLE statements for these two tables. All five constraints must appear at least once.
+      paper: { task: `1. Cover the paper and write the CREATE TABLE statements for these two tables. All five constraints must appear at least once.
    - authors(author_id, name, email): email must be unique
    - books(book_id, author_id, title, price, published_on): price must be greater than 0
 
@@ -198,7 +198,7 @@ Columns: order_id, line_no, date_key (**date type**, the order date), customer_i
 
 The grader checks the row count, the number of grain keys, total quantity, total revenue, and the first and last dates.`,
           hints: [`CREATE TABLE fact_sales AS SELECT … FROM order_items i JOIN orders o …`, `The grain says 'completed order': WHERE o.status = 'completed'`, `order_ts is a timestamp. To join it with the date dimension, convert it with o.order_ts::date.`],
-          explain: `order_items decides the grain. orders only adds attributes through an N:1 join, so the row count does not change. If you joined payments here instead, split payments would break the grain.`,
+          explain: `order_items decides the grain. orders only adds attributes through an N:1 join, so the row count does not change. If you also joined payments here, split payments would break the grain.`,
         },
         'e03-p2': {
           prompt: `Using the prepared star schema (**fact_sales**, **dim_date**, **dim_product**), find **revenue by quarter and department for 2025**. Order by quarter, then by revenue from largest to smallest within each quarter.`,

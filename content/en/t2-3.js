@@ -141,7 +141,7 @@ Reconciliation checks that **different tables tell the same fact**, for example 
           explain: `It contains all three principles of reconciliation: aggregate both sides to the same grain first, keep rows that exist on one side only with LEFT JOIN, and compare NULLs too with IS DISTINCT FROM.`,
         },
       },
-      paper: { task: `1. Cover the page and write from memory the SQL skeleton of each of the five tests, one or two lines each: unique, not null, accepted values, relationships, reconciliation.
+      paper: { task: `1. Cover the paper and write from memory the SQL skeleton of each of the five tests, one or two lines each: unique, not null, accepted values, relationships, reconciliation.
 
 2. Next to each test, write in one sentence what is guaranteed when it returns 0 rows.
 
@@ -149,7 +149,7 @@ Reconciliation checks that **different tables tell the same fact**, for example 
    - An order's status must be one of four fixed values
    - The amount column in the source CSV sometimes contains 'N/A'
    - The daily revenue total in the warehouse must equal the total in the operational DB
-   - The number of rows loaded yesterday is less than half of the usual number
+   - The number of rows loaded yesterday is half of the usual number or less
 
 4. Write two examples of a "test that passes silently" (one about NULL, one about joins).` },
     },
@@ -202,7 +202,7 @@ In PostgreSQL, CREATE / ALTER / DROP also run inside a transaction. So you can w
         { say: `Check pruning. Predict before you run it: if you query one month, August, how many partitions will appear in the execution plan?` },
         { say: `Ask the same question again, but wrap the partition key in a function. How does the plan change?`, note: `All four partitions appear. The result is the same, but you read four times as much. In real systems there are hundreds of partitions, so the difference is much larger.` },
         { say: `What happens if you insert a row that has no matching partition?`, note: `"no partition of relation found for row". This is why creating the partition for the next period ahead of time is part of the operations work.` },
-        { say: `A materialized view stores the result. If you delete December from the source and then query the view, what do you see? And after REFRESH?`, note: `Before REFRESH, you still see the deleted December. When you use a materialized view, you must always keep track of "as of when is this number".` },
+        { say: `A materialized view stores the result. If you delete December from the source and then query the view, what do you see? And after REFRESH?`, note: `Before REFRESH, you still see the deleted December. When you use a materialized view, you must always keep track of what point in time a number reflects ("as of when?").` },
       ],
       problems: {
         'e11-p1': {

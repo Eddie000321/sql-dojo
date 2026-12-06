@@ -24,7 +24,7 @@ COMMIT;   -- both become permanent here. If it fails before this, neither happen
 ### What you must know about PostgreSQL
 - A statement run without BEGIN is **autocommitted**. One statement is one transaction.
 - If an error happens inside a transaction, the transaction becomes **aborted**. The server rejects every later statement and accepts only ROLLBACK.
-- [[SAVEPOINT]] marks a checkpoint inside a transaction. [[ROLLBACK TO SAVEPOINT]] undoes work back to that point only, and you can keep going.
+- [[SAVEPOINT]] marks an intermediate save point inside a transaction. [[ROLLBACK TO SAVEPOINT]] undoes work back to that point only, and you can keep going.
 - In PostgreSQL, **DDL is transactional too**. CREATE TABLE and ALTER TABLE can be rolled back. This lets you deploy a schema change as all or nothing. (In MySQL and Oracle, DDL commits implicitly.)
 
 > A classic production incident: a session that ran BEGIN and forgot COMMIT (idle in transaction). It holds locks and even blocks VACUUM. Keep transactions **short**.
@@ -88,13 +88,13 @@ To get perfect isolation, you could line up the transactions and run them one at
 
 ### Lost update as a timeline
 ~~~
-재고 stock = 10
-시각   세션 A                          세션 B
+initial stock = 10
+time   Session A                       Session B
 t1     SELECT stock          → 10
 t2                                     SELECT stock          → 10
 t3     UPDATE SET stock = 9  (10 - 1)
 t4                                     UPDATE SET stock = 9  (10 - 1)
-결과: 두 개가 팔렸는데 재고는 9. A의 수정이 사라졌다.
+result: two were sold, but stock is 9. A's update was lost.
 ~~~
 There are three fixes. (1) Do the read, the calculation and the write in **one statement** ([[SET stock = stock - 1]]). (2) Lock the row first with [[SELECT … FOR UPDATE]]. (3) Use a higher isolation level and retry on failure.
 
@@ -127,7 +127,7 @@ There are three fixes. (1) Do the read, the calculation and the write in **one s
         { say: `[Experiment 3: SERIALIZABLE] Reset the data and repeat the same steps with SERIALIZABLE. Start with A.` },
         { say: `B also does the same thing with SERIALIZABLE and commits.` },
         { say: `This time one of the two transactions fails. In this order, it is usually A, which commits later.`, note: `The error can occur at B's UPDATE or at COMMIT. Either way, exactly one side fails, and the SQLSTATE is 40001. If the failed side retries, it now sees only one doctor on call, and it makes the correct decision.` },
-        { say: `When you finish, exit both psql sessions (\q) and remove the container.`, note: `-v also removes the data volume (about 40 MB) that the container used. If you leave it out, each practice run leaves one orphaned volume behind.` },
+        { say: `When you finish, exit both psql sessions (\\q) and remove the container.`, note: `-v also removes the data volume (about 40 MB) that the container used. If you leave it out, each practice run leaves one orphaned volume behind.` },
       ],
       problems: {
         'd02-p1': {
@@ -167,11 +167,11 @@ Every row version (tuple) has hidden system columns.
 | [[ctid]] | The physical location (page number, slot number inside the page) |
 
 ~~~
-UPDATE accounts SET balance = 900 WHERE account_id = 1;   -- 트랜잭션 746이 실행
+UPDATE accounts SET balance = 900 WHERE account_id = 1;   -- run by transaction 746
 
-실행 전   (0,1)  xmin=745  xmax=0     balance=1000   ← 유효한 버전
-실행 후   (0,1)  xmin=745  xmax=746   balance=1000   ← 만료된 버전. 새 버전 (0,5)를 가리킨다
-          (0,5)  xmin=746  xmax=0     balance=900    ← 새 버전
+before    (0,1)  xmin=745  xmax=0     balance=1000   ← live version
+after     (0,1)  xmin=745  xmax=746   balance=1000   ← expired version; points to the new version (0,5)
+          (0,5)  xmin=746  xmax=0     balance=900    ← new version
 ~~~
 
 ### Who sees which version (visibility rules)
@@ -239,18 +239,18 @@ Thanks to MVCC, **readers do not block writers, and writers do not block readers
 
 ### The lock queue: how one ALTER TABLE stops a service
 ~~~
-세션 A: BEGIN; SELECT * FROM orders;       -- ACCESS SHARE 보유 (트랜잭션을 닫지 않음)
-세션 B: ALTER TABLE orders ADD COLUMN …;   -- ACCESS EXCLUSIVE 필요 → A를 기다림
-세션 C: SELECT * FROM orders;              -- B 뒤에 줄을 선다 → 평범한 SELECT까지 멈춤
-세션 D, E, F …                             -- 전부 대기. 커넥션이 바닥난다
+Session A: BEGIN; SELECT * FROM orders;       -- holds ACCESS SHARE (the transaction is never closed)
+Session B: ALTER TABLE orders ADD COLUMN …;   -- needs ACCESS EXCLUSIVE → waits for A
+Session C: SELECT * FROM orders;              -- queues behind B → even a plain SELECT stops
+Sessions D, E, F …                            -- all wait; the connections run out
 ~~~
 Lock requests are served in **queue order**. The SELECT statements that queue behind the waiting ALTER do not conflict with A, but they still stop. So always put [[SET lock_timeout = '2s']] before a production DDL statement, and retry a little later if it fails.
 
 ### Deadlock
 ~~~
-세션 A: UPDATE … WHERE id = 1;             세션 B: UPDATE … WHERE id = 2;
-세션 A: UPDATE … WHERE id = 2;  (B 대기)   세션 B: UPDATE … WHERE id = 1;  (A 대기)
-→ 서로를 기다리는 원(cycle). 스스로는 영원히 끝나지 않는다.
+Session A: UPDATE … WHERE id = 1;              Session B: UPDATE … WHERE id = 2;
+Session A: UPDATE … WHERE id = 2;  (B waits)   Session B: UPDATE … WHERE id = 1;  (A waits)
+→ a cycle of sessions waiting for each other. It never ends by itself.
 ~~~
 PostgreSQL waits for [[deadlock_timeout]] (default 1 second). Then it looks for a cycle in the wait relationships and **aborts one transaction with an error**. There is one way to prevent deadlocks: **all code locks in the same order** (for example, always in ascending id).
 
@@ -271,7 +271,7 @@ PostgreSQL waits for [[deadlock_timeout]] (default 1 second). Then it looks for 
         { say: `[Lock queue experiment] A cleans up, then runs a plain SELECT and **does not close** the transaction.` },
         { say: `B cleans up, sets lock_timeout, and tries ALTER TABLE. It waits because of A's ACCESS SHARE lock, and gives up by itself after 2 seconds. Without lock_timeout, B would have held up every later query until A finished.` },
         { say: `When A closes its transaction, the lock is released. After that, running the same ALTER TABLE in B succeeds immediately.` },
-        { say: `Exit both psql sessions (\q) and remove the container.`, note: `-v also removes the data volume (about 40 MB) that the container used. If you leave it out, each practice run leaves one orphaned volume behind.` },
+        { say: `Exit both psql sessions (\\q) and remove the container.`, note: `-v also removes the data volume (about 40 MB) that the container used. If you leave it out, each practice run leaves one orphaned volume behind.` },
       ],
       problems: {
         'd04-p1': {

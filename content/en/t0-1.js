@@ -91,7 +91,7 @@ The full picture of this practice database (Hanbit Mart) is on the [schema map](
 2. In each box, write the PK columns and underline them.
 3. Draw the FK arrows. Each arrow goes from the table with the FK to the table it points to.
 4. Write 1 and N at both ends of each arrow.
-5. Under each box, write "One row = one ..." in English. Example: One row is one order.
+5. Under each box, write "One row = one ..." in both Korean and English. Example: One row is one order.
 
 When you finish, compare your drawing with the result of the check query below and with the schema map.` },
     },
@@ -140,7 +140,7 @@ This one order explains many errors.
           explain: `ORDER BY and LIMIT run after SELECT, so they can use aliases. A "top N" query is always the combination of ORDER BY and LIMIT.`,
         },
       },
-      paper: { task: `1. Cover the page and write the 7 steps of the logical execution order from memory (from FROM to LIMIT).
+      paper: { task: `1. Cover the paper and write the 7 steps of the logical execution order from memory (from FROM to LIMIT).
 2. Next to each step, mark O or X for "Can I use a SELECT alias here?"
 3. In the query below, write the execution order number in front of each line.
 
@@ -182,7 +182,7 @@ WHERE email IS NULL     -- the correct way
         { say: `Check the difference between count(*) and count(column). The difference between the two numbers is the number of NULLs.` },
         { say: `Predict before you run: some customers clearly have a NULL email. How many will this query count?`, note: `Zero. email = NULL is UNKNOWN, not TRUE.` },
         { say: `The correct check.` },
-        { say: `The NOT IN trap. This query tries to count "customers that nobody referred". referred_by has many NULLs. Predict the result.`, note: `0 rows. If the subquery has even one NULL, NOT IN lets nothing through.` },
+        { say: `The NOT IN trap. This query tries to count "customers who have never referred anyone". referred_by has many NULLs. Predict the result.`, note: `0 rows. If the subquery has even one NULL, NOT IN lets nothing through.` },
         { say: `Fix it with NOT EXISTS, and it works correctly.` },
       ],
       problems: {

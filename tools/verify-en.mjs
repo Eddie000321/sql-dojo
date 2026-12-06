@@ -77,6 +77,15 @@ function checkText(where, ko, en, { required = true } = {}) {
   const missing = ca.filter((x) => !cb.includes(x));
   if (missing.length) warn(where, `원본의 [[코드]] 중 빠진 것: ${[...new Set(missing)].slice(0, 4).join(' ')}`);
   if (JSON.stringify(links(ko)) !== JSON.stringify(links(en))) fail(where, '링크 대상이 원본과 다름');
+  // 템플릿 문자열에서 \ 는 이스케이프라서, 영어판에 \\ 로 쓰지 않으면 조용히 사라집니다 (예: psql의 \q, ASCII 그림의 \).
+  const bs = (t) => (String(t).match(/\\/g) || []).length;
+  if (bs(ko) !== bs(en)) fail(where, `역슬래시 수가 다름: 원본 ${bs(ko)}, 영어판 ${bs(en)} (영어판 소스에서는 \\\\ 로 써야 함)`);
+  // ASCII 그림(일반 ~~~ 블록)은 줄 수가 같아야 합니다.
+  { const a = fences(ko, ''), b = fences(en, ''); if (a.length === b.length) a.forEach((x, i) => { if (x.split('\n').length !== b[i].split('\n').length) fail(where, `~~~ 블록 ${i + 1}의 줄 수가 다름: 원본 ${x.split('\n').length}, 영어판 ${b[i].split('\n').length}`); }); }
+  // 코드 블록·인라인 코드 안의 한국어 설명(따옴표 안의 데이터 값은 제외)도 번역되어야 합니다.
+  const unquoted = (t) => String(t).replace(/'[^'\n]*'|"[^"\n]*"/g, ' ');
+  const codeBits = [...fences(en, ''), ...(String(en).match(/\[\[.+?\]\](?!\])/g) || [])].filter((b) => hasHangul(unquoted(b)));
+  if (codeBits.length) fail(where, `코드 안에 번역되지 않은 한글: ${codeBits[0].replace(/\s+/g, ' ').slice(0, 60)}`);
   const left = hangulLeft(en);
   if (left > 20) fail(where, `번역되지 않은 한글이 ${left}자 남음`);
   else if (left > 0) warn(where, `한글 ${left}자 (데이터 값이면 괜찮음)`);
@@ -86,6 +95,8 @@ function checkLesson(id, E) {
   const L = KO.get(id);
   if (!L) return fail(id, '한국어 원본에 없는 레슨 id');
   lessons++;
+  if (L.cmu && hasHangul(L.cmu)) checkText(`${id} cmu`, L.cmu, E.cmu);
+  else if (E.cmu) warn(`${id} cmu`, '원본의 cmu에 한글이 없는데 영어판에 cmu가 있음');
   checkText(`${id} read`, L.read, E.read);
   const steps = L.follow.steps;
   if (!Array.isArray(E.steps) || E.steps.length !== steps.length) fail(`${id} steps`, `단계 수가 다름: 원본 ${steps.length}, 영어판 ${E.steps?.length}`);
@@ -156,6 +167,14 @@ if (!only) {
   const missingEasy = [...EASY.keys()].filter((id) => !covered.has(id));
   console.log(`\n영어판이 없는 레슨 ${missing.length}개${missing.length ? ': ' + missing.join(', ') : ''}`);
   console.log(`영어판이 없는 쉬운 문제 ${missingEasy.length}개`);
+}
+// 쉬운 문제의 패턴 배지: 한글이 든 원본마다 영어가 있어야 하고, 쓰이지 않는 항목이 없어야 합니다.
+if (!only) {
+  const { EN } = await imp('content/en/index.js');
+  const pats = new Set(EASY_GROUPS.flatMap((g) => g.problems).map((p) => p.pattern).filter((x) => hasHangul(x)));
+  for (const k of pats) if (!EN.easy.patterns[k]) fail('en/easy.js patterns', `패턴 배지의 영어가 없음: ${k}`);
+  for (const k of Object.keys(EN.easy.patterns)) { if (!pats.has(k)) fail('en/easy.js patterns', `쓰이지 않는 패턴: ${k}`); if (hasHangul(EN.easy.patterns[k])) fail('en/easy.js patterns', `영어에 한글이 있음: ${k}`); }
+  console.log(`\n■ 쉬운 문제 패턴 배지 ${pats.size}개`);
 }
 // SQL 안의 한국어 조각 표(content/en/sql.js): 단계 SQL은 주석만 달라져야 하고, 쓰이지 않는 조각이 없어야 합니다.
 if (!only) {

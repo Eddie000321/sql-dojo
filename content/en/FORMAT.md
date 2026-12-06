@@ -13,6 +13,7 @@ export default {
   track: { id: 't1', title: 'Data analyst', blurb: '…', goal: '…' },
   lessons: {
     'a01-window-rank': {
+      cmu: `…`,                                    // only if the source `cmu` contains Korean (two DBA lessons do); a plain "L02 Modern SQL" needs nothing
       read: `…`,                                  // same sections, tables, callouts, figures and code blocks as the source
       steps: [ { say: '…', note: '…' }, … ],       // one entry per follow.steps entry, same order; `note` only where the source has one
       problems: {
@@ -31,7 +32,17 @@ export default {
 Do NOT translate or include: ids, `sql`, `solution`, `setup`, `check`, `columns`, `answer`, `wrong`, `speak` (already English),
 `title`/`en` (the lesson already has an English title in `en`).
 
+## Other overlay keys
+
+- `patterns` (in `easy.js`): `{ '<Korean pattern badge>': 'English badge' }` for the small badge on each easy problem. Every Korean badge needs an entry.
+- `guide`, `tableNotes`, `sqlText`: see `misc.js` and `sql.js`.
+
 ## Text rules
+
+- **Backslashes.** The text sits in JavaScript template literals, where `\` starts an escape. Write `\\` for one backslash
+  (psql's `\\q`, the `\\` arm of an ASCII tree), or it silently disappears. `verify-en` compares the backslash count with the Korean.
+- **Plain `~~~` blocks (ASCII diagrams, timelines)** must keep the same number of lines as the source. Translate the labels and comments inside them; do not leave Korean prose in a code block.
+- Placeholders inside `[[inline code]]` are translated too (`(그 서브쿼리)` → `(that subquery)`). Only data values in quotes (`'라떼'`) stay Korean.
 
 - Markup is the same mini-markdown as the source: `**bold**`, `[[inline code]]`, `~~~sql` / `~~~fig` / `~~~` fenced blocks,
   `| tables |`, `> callout`, `###` headings, `- ` and `1. ` lists, `[text](#/route)` and `[text](https://…)` links.

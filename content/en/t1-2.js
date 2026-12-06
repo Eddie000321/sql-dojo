@@ -257,7 +257,7 @@ ORDER BY key, ts DESC, id DESC;
 [[DISTINCT ON (key)]] keeps only the **first row in ORDER BY order** among rows with the same key. Rule: ORDER BY must **start with** the same expressions as DISTINCT ON.
 
 ### What you must do
-- **Tie-breaker**: If two rows have the same time, which one survives can change from run to run. Add a unique column (id) at the end of ORDER BY.
+- **Tiebreaker**: If two rows have the same time, which one survives can change from run to run. Add a unique column (id) at the end of ORDER BY.
 - **Key normalization**: 'a-1010' and 'A-1010', or values with leading or trailing spaces, count as different keys. Normalize with [[upper(trim(key))]] before you decide what is a duplicate.
 - [[SELECT DISTINCT]] removes rows only when the **whole row** is the same. If the load time differs, the rows are not seen as duplicates.
 
@@ -298,8 +298,8 @@ ORDER BY key, ts DESC, id DESC;
 | 5 | B | 08:00 | pro |
 
 1. Write the rn (row_number) of each row by hand, and circle the rows you keep (rn = 1).
-2. What can happen for user A if there is no tie-breaker (id DESC)?
-3. Cover the page and write the same query in two ways: with ROW_NUMBER and with DISTINCT ON.
+2. What can happen for user A if there is no tiebreaker (id DESC)?
+3. Cover the paper and write the same query in two ways: with ROW_NUMBER and with DISTINCT ON.
 4. In one sentence: why can GROUP BY user + max(ts) alone not give you the plan?` },
     },
     'a10-metric-traps': {
@@ -385,7 +385,7 @@ GROUP BY GROUPING SETS ((channel), (status), ())   -- only the combinations you 
 **B. Average of averages** — Channel A: 2 orders, average 100. Channel B: 8 orders, average 50.
 
 4. What is the average of the two averages? What is the true average of all 10 orders?
-5. Cover the page and write the "aggregate first, then join" pattern (two CTEs plus a join) from memory.` },
+5. Cover the paper and write the "aggregate first, then join" pattern (two CTEs plus a join) from memory.` },
     },
   },
 };

@@ -9,6 +9,8 @@
 //       방향 그래프. 세 번째 값은 간선 이름표(선택).
 // 어느 노드·칸에나 "hl": true 를 주면 강조됩니다.
 
+import { T } from './i18n.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const COLORS = new Set(['accent', 'ok', 'warn', 'bad', 'muted', 'empty']);
 
@@ -18,7 +20,7 @@ const fail = (msg) => { throw new Error('그림 명세 오류: ' + msg); };
 const r1 = (n) => Math.round(n * 10) / 10;
 
 function wrap(svg, w, h, caption) {
-  return `<figure class="fig"><svg viewBox="0 0 ${r1(w)} ${r1(h)}" width="${r1(w)}" role="img" aria-label="${esc(caption || '그림')}">${svg}</svg>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`;
+  return `<figure class="fig"><svg viewBox="0 0 ${r1(w)} ${r1(h)}" width="${r1(w)}" role="img" aria-label="${esc(caption || T('그림', 'Figure'))}">${svg}</svg>${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure>`;
 }
 
 // ── 트리 (일반 트리와 B+Tree가 같은 배치를 씁니다) ─────────────────────

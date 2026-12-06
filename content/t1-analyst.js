@@ -1845,7 +1845,7 @@ ORDER BY grouping(country), country;`,
 FROM orders
 WHERE order_ts >= '2025-01-01' AND order_ts < '2026-01-01'
 GROUP BY ROLLUP (channel, status);`,
-          explain: 'ROLLUP (a, b)는 왼쪽부터 계층적으로 접습니다: (a, b) → (a) → (). status별 소계까지 원하면 CUBE (a, b)나 GROUPING SETS로 조합을 직접 지정합니다. UNION ALL 세 번보다 짧고 테이블을 한 번만 읽습니다.',
+          explain: 'ROLLUP (a, b)는 오른쪽부터 계층적으로 접습니다: (a, b) → (a) → (). status별 소계까지 원하면 CUBE (a, b)나 GROUPING SETS로 조합을 직접 지정합니다. UNION ALL 세 번보다 짧고 테이블을 한 번만 읽습니다.',
         },
       ],
       paper: {

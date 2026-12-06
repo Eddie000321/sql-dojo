@@ -4,6 +4,9 @@ export const lang = { code: 'ko' };
 
 export const T = (ko, en) => (lang.code === 'en' ? en : ko);
 
+/** 영어의 수 + 명사: pl(1, 'row') → "1 row", pl(5, 'row') → "5 rows". 숫자를 미리 서식화했으면 shown으로 넘깁니다. */
+export const pl = (n, word, shown = n) => `${shown} ${n === 1 ? word : word + 's'}`;
+
 /** 두 언어의 메시지를 함께 담은 오류 */
 export const tErr = (ko, en) => Object.assign(new Error(ko), { en });
 

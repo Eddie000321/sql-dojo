@@ -294,7 +294,7 @@ You can see the three algorithms change in a real query plan in [Performance tra
 > In an interview: "A nested loop re-reads the inner table for every outer row, so it is the most expensive. If the outer table is small and the inner table has an index, an index nested loop is good. For an equality join of two big tables, a hash join is usually cheapest. If the inputs are already sorted, a sort-merge join is a good choice."
 `,
       steps: [
-        { say: `Find M and N from the formulas in real tables. relpages is the number of pages, and reltuples is the number of rows (statistics recorded by ANALYZE).` },
+        { say: `Look up the M and N of the formulas in the real tables. relpages is the number of pages, and reltuples is the number of rows (statistics recorded by ANALYZE).` },
         { say: `Let us force a simple nested loop. Turn off hash joins, merge joins and index use, and keep only 20 customers as the outer table. Look at loops on the inner Seq Scan on orders. It re-reads the whole inner table (9,000 rows) once for each outer row (20). This is m × N.`, note: `Rows Removed by Join Filter is the number of discarded pairs out of 20 × 9,000 = 180,000 pairs. Most comparisons were wasted. PostgreSQL has no separate block nested loop like the textbook, so what you see here is a simple nested loop.` },
         { say: `Now an index nested loop. Reset the settings, then turn off only hash and merge joins. For each of the 9,000 rows in orders, it does one lookup in the primary key index of customers (loops=9000). This is m × C.` },
         { say: `If you reset all settings, the optimizer picks a hash join. Look at the small table (customers, 600 rows) under the Hash node. The small side is the build side. Batches: 1 means the hash table fit entirely in memory.` },
@@ -324,7 +324,7 @@ You can see the three algorithms change in a real query plan in [Performance tra
           explain: `A hash join finds matches because equal values give the same hash and land in the same bucket, so it needs an equality condition. A hash value cannot find nearby values for a range condition. An equality with a function, or an AND of several equalities, is fine, because the whole expression can serve as the hash key.`,
         },
         'r08-p5': {
-          prompt: `Find the real M and N from the formulas. Get the table name (relname) and the number of pages (relpages) of **orders and customers**, ordered by name ascending.`,
+          prompt: `Find the real values of M and N used in the formulas. Get the table name (relname) and the number of pages (relpages) of **orders and customers**, ordered by name ascending.`,
           hints: [`The page count of each table is in the system catalog pg_class.`, `WHERE relname IN ('orders', 'customers')`],
           explain: `customers has 8 pages and orders has 78 pages. With tables this small, PostgreSQL builds a hash table from customers and joins in memory, and the cost is about M + N = 86 pages. The formulas above make a real difference when the tables are much larger than memory.`,
         },
@@ -364,7 +364,7 @@ SQL only says "what" you want. The database turns it into a **tree of operators*
 ~~~
 
 ### Three execution models
-The way operators pass rows to each other is called the **processing model**.
+The way operators pass rows to each other is called the **execution model** (also called the processing model).
 
 | Model | What one call passes | Mostly used in |
 |---|---|---|
@@ -391,7 +391,7 @@ That is why [[SELECT * FROM events LIMIT 5]] reads only 5 rows and stops, but ad
 | Index Scan | Find locations in the index and fetch rows one by one | You need few rows |
 | Bitmap Scan | Use the index to build a map (bitmap) of the needed pages first, then read them in page order | In between. Also when you combine several conditions with OR / AND |
 
-In EXPLAIN output, a more deeply indented line is a child. If you read **from the innermost line upward**, you get the order in which rows flow. You can practise reading plans in [Performance track · How to read EXPLAIN](#/l/p01-explain).
+In EXPLAIN output, a more deeply indented line is a child. If you read **from the innermost line upward**, you get the order in which rows flow. You can practice reading plans in [Performance track · How to read EXPLAIN](#/l/p01-explain).
 
 > In an interview: "PostgreSQL uses the iterator model. Each operator pulls rows from its child one at a time with Next(). Analytics systems use the vectorized model, which passes rows in batches to reduce the number of function calls."
 `,
@@ -489,10 +489,10 @@ The fraction of rows that pass a condition is called **selectivity**. When the s
 
 Example: a table has 10,000 rows. city has 50 values, and grade has 4 values. The estimated row count for [[city = '서울' AND grade = 'A']] is 10,000 × (1 ÷ 50) × (1 ÷ 4) = **50 rows**.
 
-Reality differs from the assumptions. Seoul customers may be 40% of all customers (not uniform), and city and grade may move together (not independent). So PostgreSQL uses [[ANALYZE]] to collect the most common values with their fractions, and histograms, to fix the uniformity assumption. The independence assumption mostly stays as it is. If needed, you can build statistics on a group of columns with [[CREATE STATISTICS]].
+Reality differs from the assumptions. Seoul customers may be 40% of all customers (not uniform), and city and grade may move together (not independent). So PostgreSQL uses [[ANALYZE]] to collect the most common values with their fractions, and histograms, to fix the uniformity assumption. The independence assumption stays as it is by default. If needed, you can build statistics on a group of columns with [[CREATE STATISTICS]].
 
 ### Estimation errors multiply
-The result row count of one join is the input of the next join. If one step is off by 10 times, the steps above inherit that error and get it wrong again. This is the most common reason for bad plans in queries with many joins. You can practise comparing estimates with actual rows in [Performance track · Statistics and row estimates](#/l/p06-statistics).
+The result row count of one join is the input of the next join. If one step is off by 10 times, the steps above inherit that error and get it wrong again. This is the most common reason for bad plans in queries with many joins. You can practice comparing estimates with actual rows in [Performance track · Statistics and row estimates](#/l/p06-statistics).
 
 ### Finding the join order
 The number of join orders for n tables explodes as n grows. Even if you limit it to left-deep trees, it is n! orders. 4 tables give 24 orders, and 10 tables give about 3.63 million. In the 1970s, IBM System R solved this problem with **dynamic programming**. It finds the cheapest way for each pair of tables first, then reuses those results to find the best for 3 tables, then 4 tables, and so on.
@@ -525,7 +525,7 @@ orders has 78 pages and 9,000 rows, so 78 × 1.0 + 9,000 × 0.01 = **168**. That
         },
         'r10-p2': {
           prompt: `You join 5 tables. If you consider only left-deep trees, how many join orders are possible?`,
-          unit: `orders`,
+          unit: `join orders`,
           hints: [`A left-deep tree is fixed by the order in which you line up the tables.`, `The number of ways to line up 5 tables is 5!`],
           explain: `5! = 5 × 4 × 3 × 2 × 1 = 120 orders. If you also multiply by the choice of join algorithm and access method, it is far more. That is why the optimizer does not check everything. It uses dynamic programming to reuse the cheapest answer for smaller sets.`,
         },

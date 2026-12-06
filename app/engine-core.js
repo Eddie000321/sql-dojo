@@ -1,6 +1,6 @@
 // SQL 실행·채점 핵심 로직. 브라우저 워커와 Node 검증기(tools/verify.mjs)가 함께 씁니다.
 // db는 PGlite 인스턴스입니다.
-import { T } from './i18n.js';
+import { T, pl } from './i18n.js';
 
 // 결과를 PostgreSQL 텍스트 그대로 받기 위한 파서 (날짜·시각·JSON·bigint는 문자열 유지)
 const raw = (v) => v;
@@ -301,7 +301,7 @@ function compareTargets(problem, exp, act) {
   const es = problem.ordered ? e : [...e].sort(), as = problem.ordered ? a : [...a].sort();
   let diff = 0;
   for (let i = 0; i < es.length; i++) if (es[i] !== as[i]) diff++;
-  return { pass: false, reason: 'values', message: T(`행 수는 맞지만 값이 다른 행이 ${diff}개 있습니다. 아래 기대 결과와 비교해 보세요.`, `The row count is right, but ${diff} rows have different values. Compare with the expected result below.`) };
+  return { pass: false, reason: 'values', message: T(`행 수는 맞지만 값이 다른 행이 ${diff}개 있습니다. 아래 기대 결과와 비교해 보세요.`, `The row count is right, but ${pl(diff, 'row')} ${diff === 1 ? 'has' : 'have'} different values. Compare with the expected result below.`) };
 }
 
 /** 채점: 모범 답안과 사용자 답안을 같은 조건의 샌드박스에서 실행해 결과를 비교합니다. */

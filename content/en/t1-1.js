@@ -180,7 +180,7 @@ The problem is **RANGE**. ROWS counts physical rows. RANGE treats **rows with th
 The default frame ends at the current row. So [[last_value(x)]] returns the **current row** (or its peers), not the "last row". You must write [[ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING]] explicitly.
 
 ### The start of a moving average
-The first 6 rows of a 7-row moving average are computed with too few rows. To be safe, show the number of rows in the window too, with [[count(*) OVER (같은 프레임)]].
+The first 6 rows of a 7-row moving average are computed with too few rows. To be safe, show the number of rows in the window too, with [[count(*) OVER (same frame)]].
 `,
       steps: [
         { say: `This is the running total (YTD) of monthly revenue in 2025. We write the frame explicitly.` },
@@ -317,7 +317,7 @@ Retention rate = (number of users with month_number = N) ÷ (cohort size = numbe
 ### Where analysts go wrong
 - **Unit**: you count **users**, not events. In step 2, always remove duplicates by (user, month).
 - **Definition of "active"**: if you define it as "any event", retention is close to 100% and tells you nothing. Define it as an action tied to business value, such as a purchase or use of a core feature.
-- **Immature cohorts**: recent cohorts have not yet lived N months. If the data ends and you see 0, do not read it as "churn".
+- **Immature cohorts**: recent cohorts have not yet had N months to develop. If the data ends and you see 0, do not read it as "churn".
 - Retention is not a survival curve where "once gone, always gone". A user can skip month 2 and come back in month 3, so the **value can go up again**.
 
 > Common interview question: "How would you calculate monthly retention?" Explain the 3 steps above in words.
@@ -327,7 +327,7 @@ Retention rate = (number of users with month_number = N) ÷ (cohort size = numbe
         { say: `Step 2: record activity. Even if a user buys several times in one month, there must be only one (user, month) row. DISTINCT does that job.` },
         { say: `Step 3: we join the two and compute the elapsed months (month_number). month_number = 0 is the very month of the first purchase.` },
         { say: `The retention matrix: cohorts become rows, and elapsed months become columns (a pivot). Think about why the later cells of the bottom (most recent) cohorts are 0.`, note: `The data ends in December 2025. So for late cohorts, cells that cannot be observed yet show 0. That is not churn. It means "not known yet".` },
-        { say: `What happens if we change the definition of "active" from a purchase to "any event"? Predict m1_pct before you run it.`, note: `Almost everyone looks "retained". If the definition is loose, the metric always looks good and helps no decision.` },
+        { say: `What happens if we change the definition of "active" from a purchase to "any event"? Predict m1_pct before you run it.`, note: `Almost everyone looks "retained". If the definition is loose, the metric always looks good and does not help anyone make a decision.` },
       ],
       problems: {
         'a05-p1': {

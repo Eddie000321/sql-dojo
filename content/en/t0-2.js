@@ -99,7 +99,7 @@ SELECT ... FROM customer_totals;   -- step 3: final result
         'f06-p2': {
           prompt: `Find each customer's **first order time**. Then count the customers whose first order was in 2025, by month. month is a YYYY-MM string. Sort by month.`,
           hints: [`Step 1 CTE: SELECT customer_id, min(order_ts) AS first_ts FROM orders GROUP BY customer_id`, `to_char(first_ts, 'YYYY-MM')`, `WHERE first_ts >= '2025-01-01'`],
-          explain: `A CTE is the easiest way to read a two-step problem where you aggregate something that is already aggregated. GROUP BY 1 means the first expression in the SELECT list.`,
+          explain: `For a two-step problem where you aggregate something that is already aggregated, a CTE is the easiest to read. GROUP BY 1 means the first expression in the SELECT list.`,
         },
       },
       paper: { task: `1. Rewrite the nested query below on paper, using two CTEs (per_customer and stats).

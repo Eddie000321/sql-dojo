@@ -51,7 +51,7 @@ WAL is not only for recovery. **Replication** and **point-in-time recovery (PITR
         { say: `Commit one row. Leave a second row uncommitted by keeping the transaction open. Leave the psql window as it is.` },
         { say: `In another terminal window, kill the server by force (SIGKILL, so there is no normal shutdown). Then start it again and read the log.`, note: `What to look for in the log: "database system was not properly shut down; automatic recovery in progress" → "redo starts at …" → "redo done at …" → "database system is ready to accept connections". This is WAL redo. If you paste all three lines at once, recovery may not be finished yet and you may see only the log from before the restart. In that case, wait 2 to 3 seconds and run only the logs command again.` },
         { say: `Query the recovered database. The committed row 1 is alive. The uncommitted row 2 is gone. You have checked Durability and Atomicity in one step.`, note: `If you get the error "the database system is starting up", recovery is still running. Run it again a moment later.` },
-        { say: `Remove the container.`, note: `-v also removes the data volume (about 40MB) that the container used. If you leave it out, one orphan volume piles up each time you practise.` },
+        { say: `Remove the container.`, note: `-v also removes the data volume (about 40MB) that the container used. If you leave it out, one orphaned volume piles up each time you practice.` },
       ],
       problems: {
         'd05-p1': {
@@ -128,7 +128,7 @@ In PostgreSQL, **one connection is one process**. With thousands of connections,
         { say: `Logical backup: take a custom-format (-Fc) dump with pg_dump. Then use pg_restore -l to read its table of contents.`, note: `The contents list shows TABLE items, TABLE DATA items and CONSTRAINT items_pkey. Definition, data and constraints are stored separately, so you can restore only what you want.` },
         { say: `Cause an accident and restore. If the last SELECT returns 3 rows, the restore drill succeeded.` },
         { say: `Physical backup: pg_basebackup copies the whole server at the file level. The output contains the data files (base) and the WAL created during the backup (pg_wal).`, note: `You see base.tar.gz, pg_wal.tar.gz and backup_manifest. If you add the later WAL archive to this backup, PITR becomes possible.` },
-        { say: `Remove the container.`, note: `-v also removes the data volume (about 40MB) that the container used. If you leave it out, one orphan volume piles up each time you practise.` },
+        { say: `Remove the container.`, note: `-v also removes the data volume (about 40MB) that the container used. If you leave it out, one orphaned volume piles up each time you practice.` },
       ],
       problems: {
         'd06-p1': {
@@ -151,6 +151,7 @@ In PostgreSQL, **one connection is one process**. With thousands of connections,
 4. In one sentence: why is "we have replication, so we don't need backups" wrong?` },
     },
     'd07-roles-security': {
+      cmu: `No matching lecture in CMU 15-445 · PostgreSQL docs "Database Roles", "Privileges", "Row Security Policies"`,
       read: `
 ### Roles are everything
 PostgreSQL has no separate "users" and "groups". Both are **roles**. A role that can log in is a user. A role that is granted to other roles acts as a group.
@@ -228,6 +229,7 @@ In a **parameterized query**, the input is treated only as a **value**, never as
 4. In one sentence: why must an application not connect as a superuser?` },
     },
     'd08-monitoring': {
+      cmu: `L04 Buffer Pool · L20 MVCC — observing the lecture concepts as operational metrics`,
       read: `
 ### The order of work when you hear "the database is slow"
 Do not tune by gut feeling. Start with **the facts that the statistics views give you**. PostgreSQL publishes its own state in the [[pg_stat_*]] views.

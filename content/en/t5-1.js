@@ -82,7 +82,7 @@ A relation in math is a **set**, so it has no duplicates. A table in SQL is a **
         'r01-p3': {
           prompt: `customers has 600 rows, and 240 of them have country = 'KR'. orders has 9,000 rows. To keep it simple, assume the join compares "every pair of rows from the two tables once".
 
-You apply σ country = 'KR' **after** the join, or **before** the join. By how many pairs does the number of compared row pairs **drop**?`,
+Compared with applying σ country = 'KR' **after** the join, by how many pairs does the number of compared row pairs **drop** when you apply it **before** the join?`,
           unit: `pairs`,
           hints: [`Filtering after the join: 600 × 9,000`, `Filtering first: 240 × 9,000`],
           explain: `If you filter after the join, you compare 600 × 9,000 = 5,400,000 pairs. If you filter first, you compare 240 × 9,000 = 2,160,000 pairs. The difference is 5,400,000 − 2,160,000 = 3,240,000 pairs. You get the same number from (600 − 240) × 9,000 = 360 × 9,000. The result is the same, but the work drops by 60%.`,
@@ -163,7 +163,7 @@ A tuple has a header too. PostgreSQL adds a 23-byte header to every row (usually
 ### What happens when you delete and update
 [[DELETE]] does not remove the tuple right away. It only marks the tuple as "deleted". The space stays as a **hole**. PostgreSQL [[UPDATE]] does not change the row in place. It **writes a new version of the tuple into a new slot** and marks the old version as expired. So an UPDATE changes the ctid of that row. VACUUM cleans up the holes and the old versions later. The rest of this story is in [DBA track · MVCC internals and VACUUM](#/l/d03-mvcc-vacuum).
 
-> In an interview: "A row lives in a slotted page inside an 8 kB page, and its address is (page, slot). The slot array and the tuples grow from both ends, so the page can hold rows of different lengths. Because of the indirection of the slot, the address does not change when we move a tuple inside the page."
+> In an interview: "A row lives in the slotted-page layout of an 8 kB page, and its address is (page, slot). The slot array and the tuples grow from both ends, so the page can hold rows of different lengths. Because of the indirection of the slot, the address does not change when we move a tuple inside the page."
 `,
       steps: [
         { say: `Look at the page size and the file size of the customers table. How many pages hold the 600 rows? Estimate in your head how many rows are in one page on average.`, note: `It is 8 pages. 600 ÷ 8 = 75 rows per page on average.` },
@@ -249,7 +249,7 @@ There are two main ways to write a table to disk.
 
 A row store is good at handling **one whole row**. To read or insert one order, you need only one page. In a column store, the same job touches as many places as there are columns.
 
-A column store is good at reading **a few columns to the end**. An analytic query usually uses only two or three columns. A row store also reads the columns you do not need.
+A column store is good at reading **a few columns in full**. An analytic query usually uses only two or three columns. A row store also reads the columns you do not need.
 
 ### A small calculation
 Say an orders table has 1 million rows. One row is 100 bytes, and the amount column is 8 bytes of that. When you run [[SELECT sum(amount)]]:
@@ -280,7 +280,7 @@ PostgreSQL is a **row store**. One tuple in a heap table holds all columns of th
         { say: `PostgreSQL is a row store. Look at how many bytes one row of orders has on average, and how many bytes of that are the shipping_fee column.`, note: `One row is about 60 bytes, and shipping_fee is about 4 bytes. Even if you only want the sum of this column, a row store must read the other bytes too.` },
         { say: `Check that it really reads like that. The number on the Buffers line is the number of pages read. Compare it with the total number of pages of the table in the second result below.`, note: `Even for the sum of one column, Seq Scan read all pages of the table (78 pages). In a column store, a few pages that hold only shipping_fee values would have been enough.` },
         { say: `How many distinct values does the status column have? A column with few distinct values fits dictionary encoding well.`, note: `It has only 4. In a column store, you could replace each value with a 2-bit number.` },
-        { say: `Run-length encoding shrinks a stretch of the same value (a run) into one (value, count) pair. Count the runs of status when the rows are in order number order. A new run starts wherever the value differs from the previous row.`, note: `The 9,000 values become more than 2,000 runs. If you stored the rows sorted by status, there would be only 4 runs. This is why column-store engines want to store data sorted.` },
+        { say: `Run-length encoding shrinks a stretch of the same value (a run) into one (value, count) pair. Count the runs of status when the rows are sorted by order number. A new run starts wherever the value differs from the previous row.`, note: `The 9,000 values become more than 2,000 runs. If you stored the rows sorted by status, there would be only 4 runs. This is why column-store engines want to store data sorted.` },
         { say: `Look at the compression PostgreSQL does too. TOAST compresses big values automatically. Store a repeated string of 18,000 bytes, and compare the original size with the size it really takes.`, note: `The value repeats a lot, so it shrank to a very small size. But this shrinks one big value on its own. It is different from a column store, which packs the values of a whole column together.` },
       ],
       problems: {
@@ -309,7 +309,7 @@ PostgreSQL is a **row store**. One tuple in a heap table holds all columns of th
         'r03-p5': {
           prompt: `Put orders in **order_id order**. Count how many runs (runs) of the same value the **channel** column has. A new run starts wherever the value differs from the previous row. The first row also starts a run.`,
           hints: [`Get the previous row's value with lag(channel) OVER (ORDER BY order_id).`, `The first row has no previous row, so it gets NULL. To count it as "different" from NULL too, use IS DISTINCT FROM.`, `Wrap it in a subquery, then count(*) FILTER (WHERE channel IS DISTINCT FROM prev)`],
-          explain: `The number of runs is the number of pairs left after run-length encoding. channel has only 3 distinct values, but in order number order the value changes often, so there are thousands of runs. If you store the same column sorted by channel, there are only 3 runs. The sort order decides the compression ratio.`,
+          explain: `The number of runs is the number of pairs left after run-length encoding. channel has only 3 distinct values, but when the rows are ordered by order number, the value changes often, so there are thousands of runs. If you store the same column sorted by channel, there are only 3 runs. The sort order decides the compression ratio.`,
         },
       },
       paper: { task: `Write the table below on paper.
@@ -507,15 +507,15 @@ If bucket A overflows, you split only A into two and raise its local depth to 2.
 - **Hash index**, and the page table of the buffer pool.
 
 ### Hash and B+Tree
-A hash table answers an [[=]] search in O(1) on average. But the hash function scatters the order of keys, so **you cannot use it for range searches and sorting**. A B+Tree is O(log n), but it helps with [[=]], [[<]], [[BETWEEN]] and [[ORDER BY]]. That is why the default index is a B+Tree. A hash is mostly used as a structure that is built briefly while a query runs. You can build a B+Tree index yourself in [Performance track · B-tree index](#/l/p02-btree-index).
+A hash table answers an [[=]] search in O(1) on average. But the hash function scatters the order of keys, so **you cannot use it for range scans and sorting**. A B+Tree is O(log n), but it helps with [[=]], [[<]], [[BETWEEN]] and [[ORDER BY]]. That is why the default index is a B+Tree. A hash is mostly used as a structure that is built briefly while a query runs. You can build a B+Tree index yourself in [Performance track · B-tree index](#/l/p02-btree-index).
 
-> In an interview: "A hash table finds a key in O(1) on average for equality. It handles collisions with chaining or linear probing. When the size changes, it uses a dynamic method such as extendible hashing, which splits one bucket at a time. It has no order, so it cannot do range searches."
+> In an interview: "A hash table finds a key in O(1) on average for equality. It handles collisions with chaining or linear probing. When the size changes, it uses a dynamic method such as extendible hashing, which splits one bucket at a time. It has no order, so it cannot do range scans."
 `,
       steps: [
-        { say: `Call the hash function yourself. This is the hash function PostgreSQL uses for integers. See how keys that sit next to each other, like 1, 2 and 3, spread out.`, note: `Neighboring keys become completely different numbers. Because the hash scatters the order like this, you cannot do range searches with a hash.` },
+        { say: `Call the hash function yourself. This is the hash function PostgreSQL uses for integers. See how keys that sit next to each other, like 1, 2 and 3, spread out.`, note: `Neighboring keys become completely different numbers. Because the hash scatters the order like this, you cannot do range scans with a hash.` },
         { say: `With 8 buckets, the lowest 3 bits of the hash value are the bucket number. See which bucket each of 8 customers goes to. Keys that land in the same bucket are a collision.`, note: `Customer 1 and customer 2 went to the same bucket. Collisions are common even with 8 keys and 8 buckets. That is why you must have a collision rule.` },
         { say: `If you put all 600 customers into 8 buckets, will they spread evenly? With a good hash function, each bucket should be near 600 ÷ 8 = 75 customers.` },
-        { say: `Create a hash index and see how it is used in an equality search and in a range search. To make the difference clear, turn off the sequential scan for a moment.`, note: `The plan of the equality search shows idx_customers_city_hash. The range search is a Seq Scan even though we turned sequential scans off. A hash index has no order, so you cannot use it for a range condition at all.` },
+        { say: `Create a hash index and see how it is used in an equality search and in a range scan. To make the difference clear, turn off the sequential scan for a moment.`, note: `The plan of the equality search shows idx_customers_city_hash. The range scan is a Seq Scan even though we turned sequential scans off. A hash index has no order, so you cannot use it for a range condition at all.` },
         { say: `Look at a hash join. Turn off the other join methods for a moment, so that the planner picks a hash join. It builds a hash table from the table under the Hash node, and probes it with the rows of the other table.`, note: `Under the Hash node there is the smaller table (customers, 600 rows). You build the hash table from the smaller side because it uses less memory. The comparison of join methods continues in [Performance track · Join algorithms](#/l/p05-join-algorithms).` },
       ],
       problems: {
@@ -534,11 +534,11 @@ A hash table answers an [[=]] search in O(1) on average. But the hash function s
         'r05-p3': {
           prompt: `Which of the following conditions **cannot use** a hash index?`,
           choices: [`WHERE email = 'a@example.com'`, `WHERE price BETWEEN 100 AND 200`, `WHERE customer_id = 42`, `WHERE name = 'Kayak'`],
-          explain: `BETWEEN is a range search. A hash function sends 100 and 101 to completely different buckets, so there is no way to know where "100 to 200" sits. The other three are all equality searches. You hash the key and look at only one bucket. The type of the column (text or number) does not matter.`,
+          explain: `BETWEEN is a range scan. A hash function sends 100 and 101 to completely different buckets, so there is no way to know where "100 to 200" sits. The other three are all equality searches. You hash the key and look at only one bucket. The type of the column (text or number) does not matter.`,
         },
         'r05-p4': {
           prompt: `What is the advantage of extendible hashing over a static hash table?`,
-          choices: [`When the table gets full, you split only the overflowed bucket, and you do not need to insert the other keys again`, `Collisions never happen`, `Keys are stored in sorted order, so you can do range searches`, `You do not need to compute a hash function`],
+          choices: [`When the table gets full, you split only the overflowed bucket, and you do not need to insert the other keys again`, `Collisions never happen`, `Keys are stored in sorted order, so you can do range scans`, `You do not need to compute a hash function`],
           explain: `With static hashing, when the table gets full, you must build a bigger table and insert all keys again. Extendible hashing splits only the overflowed bucket, and doubles the directory (an array of pointers) only when needed. Collisions still happen, and you handle them inside the bucket. It is still a hash, so it still has no order.`,
         },
         'r05-p5': {

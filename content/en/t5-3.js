@@ -104,7 +104,7 @@ Only the dirty read is different. Its precedence graph has no cycle, and the pro
           explain: `With no cycle, the schedule is conflict serializable, and any order that follows the arrows is a serial order with the same result. Deadlocks are detected not by the precedence graph but by the waits-for graph, which shows who waits for whose lock. Do not mix up the two graphs.`,
         },
       },
-      paper: { task: `Copy schedule (A) below onto paper and analyze it.
+      paper: { task: `Copy schedule S1 below onto paper and analyze it.
 
 | Time | T1 | T2 | T3 |
 |---|---|---|---|
@@ -118,25 +118,25 @@ Only the dirty read is different. Its precedence graph has no cycle, and the pro
 1. List every conflicting pair of operations on objects A and B. For each pair, write which one runs first.
 2. Draw the precedence graph.
 3. Decide whether the schedule is conflict serializable. If it is, list **all** serial orders that give the same result.
-4. Schedule (B) is schedule (A) plus "time 7 — T1: W(B)" at the end. Draw the new edges and decide again.`, answer: `**1. Conflicting pairs**
+4. Schedule S2 is schedule S1 plus "time 7 — T1: W(B)" at the end. Draw the new edges and decide again.`, answer: `**1. Conflicting pairs**
 - A: W1(A) (time 3) and R3(A) (time 4) → T1 runs first. R1(A) and R3(A) are both reads, so they do not conflict.
 - B: R2(B) (time 2) and W3(B) (time 6) → T2 runs first. W2(B) (time 5) and W3(B) (time 6) → T2 runs first.
 
-**2. Precedence graph of (A)**
+**2. Precedence graph of S1**
 
 ~~~fig
-{ "type": "graph", "caption": "(A): T1 → T3, T2 → T3. There is no cycle.", "nodes": ["T1", "T2", "T3"], "edges": [["T1", "T3", "A"], ["T2", "T3", "B"]] }
+{ "type": "graph", "caption": "S1: T1 → T3, T2 → T3. There is no cycle.", "nodes": ["T1", "T2", "T3"], "edges": [["T1", "T3", "A"], ["T2", "T3", "B"]] }
 ~~~
 
 **3. Decision** The schedule is conflict serializable. T3 only has to come last, so there are two serial orders: T1, T2, T3 and T2, T1, T3. There is no edge between T1 and T2, so either one can go first.
 
-**4. (B)** W1(B) at time 7 conflicts with the earlier R2(B), W2(B) and W3(B). The new edges are T2 → T1 and T3 → T1.
+**4. S2** W1(B) at time 7 conflicts with the earlier R2(B), W2(B) and W3(B). The new edges are T2 → T1 and T3 → T1.
 
 ~~~fig
-{ "type": "graph", "caption": "(B): T1 → T3 and T3 → T1 form a cycle.", "nodes": ["T1", "T2", "T3"], "edges": [["T1", "T3", "A"], ["T2", "T3", "B"], ["T2", "T1", "B"], ["T3", "T1", "B"]] }
+{ "type": "graph", "caption": "S2: T1 → T3 and T3 → T1 form a cycle.", "nodes": ["T1", "T2", "T3"], "edges": [["T1", "T3", "A"], ["T2", "T3", "B"], ["T2", "T1", "B"], ["T3", "T1", "B"]] }
 ~~~
 
-The cycle T1 → T3 → T1 appears, so (B) is not conflict serializable.` },
+The cycle T1 → T3 → T1 appears, so S2 is not conflict serializable.` },
       cards: [
         { q: `What is a serializable schedule?`, a: `It is a schedule whose operations are interleaved, but whose result equals the result of some serial schedule. The transactions ran concurrently, yet the outcome looks as if they ran one after another.` },
         { q: `What are the three conditions for two operations to conflict?`, a: `They belong to different transactions, they touch the same object, and at least one of them is a write. So only R-W, W-R and W-W conflict. R-R does not.` },
@@ -507,11 +507,11 @@ A transaction that spans several nodes must "commit everywhere or abort everywhe
 
 The weakness is **blocking**. If the coordinator dies after a participant answered YES, that participant can neither commit nor abort. It has to wait while holding its locks.
 
-### Consensus and quorums
+### Consensus and majority
 **Consensus** is how nodes agree on who the new leader is after the leader dies, and which values are decided. Paxos and Raft are the best-known algorithms. The key idea is the **majority**. If 3 of 5 nodes agree, the value is decided, so the system still works when 2 nodes die. Two groups can never both hold a majority at the same time, so you never get two leaders.
 
 ### CAP, stated precisely
-**While** the network is cut and the nodes are split into two groups, you must give up either consistency (every node returns the same latest value) or availability (every request gets an answer). When there is no cut, you can have both. The common summary "pick two of three" is not accurate. A network cut is not something you pick. It is something that happens.
+**While** the network is partitioned and the nodes are split into two groups, you must give up either consistency (every node returns the same latest value) or availability (every request gets an answer). When there is no partition, you can have both. The common summary "pick two of three" is not accurate. A network partition is not something you pick. It is something that happens.
 
 ### OLTP and OLAP
 Distributed OLTP is designed so that a short transaction goes to a single node by one key. It survives failures with replication and consensus. Distributed OLAP shares large scans and joins among many nodes and runs them in parallel. For joins, it reshuffles data between nodes. For hands-on work with partitions inside one server, see [Data engineer track · Partitioning](#/l/e11-partition-matview). For replication, see [DBA track · Backup, replication and high availability](#/l/d06-backup-replication).
@@ -588,7 +588,7 @@ In (b) and (c), the participants hold their locks while they wait. This is the b
         { q: `What are partitioning and replication each for?`, a: `Partitioning (also called sharding) spreads the data so the system can scale. Replication keeps the same data in several places so the system survives failures. Most systems use both together.` },
         { q: `What are the pros and cons of hash and range partitioning?`, a: `Hash spreads evenly, and a lookup by one key ends on one node, but a range query must look at every node. Range is good for range queries, but it easily piles up on one interval, like the latest dates (a hot spot).` },
         { q: `What is the difference between synchronous and asynchronous replication?`, a: `Synchronous replication finishes a commit only after the follower confirms, so it does not lose committed data, but it is slower. Asynchronous replication does not wait, so it is fast, but it has replication lag and can lose the last commits if the leader dies.` },
-        { q: `What are the two phases of 2PC, and what is its weakness?`, a: `In the prepare phase, every participant answers YES. Then in the commit phase, the coordinator sends COMMIT (two-phase commit). The weakness is blocking. A participant that answered YES must wait while holding its locks until it learns the decision, if the coordinator dies.` },
+        { q: `What are the two phases of 2PC, and what is its weakness?`, a: `If every participant answers YES in the prepare phase, the coordinator sends COMMIT in the commit phase (two-phase commit). The weakness is blocking: if the coordinator dies, a participant that answered YES must wait, holding its locks, until it learns the decision.` },
         { q: `What does CAP say, stated precisely?`, a: `While the network is partitioned, you must give up either consistency or availability. When there is no partition, you can have both. So the summary "pick two of three" is not accurate.` },
       ],
     },

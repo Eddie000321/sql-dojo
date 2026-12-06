@@ -100,7 +100,7 @@ A B+tree index stores the values of the indexed column **in sorted order**. Each
 
 ~~~
                      [ 30 | 60 ]                        root
-                   /      |      \
+                   /      |      \\
        [10 | 20]      [30 | 40 | 50]      [60 | 70]     leaves: sorted and linked to each other
          |    |         |    |    |         |    |
         TID  TID       TID  TID  TID       TID  TID     → rows in the table (heap)
@@ -130,7 +130,7 @@ The boundary is not a fixed number. It is the result of a cost calculation. This
 ### The foreign key trap
 [[PRIMARY KEY]] and [[UNIQUE]] create an index automatically. **[[FOREIGN KEY]] does not.** Without an index on the FK column, a join from parent to child is slow. Also, every time you delete a parent row, the database scans the whole child table.
 
-> A favourite interview question: "There is an index. Why do I see a Seq Scan?" The answer: too many rows match, the statistics are stale, the column is wrapped in a function, or the table is small.
+> A favorite interview question: "There is an index. Why do I see a Seq Scan?" The answer: too many rows match, the statistics are stale, the column is wrapped in a function, or the table is small.
 `,
       steps: [
         { say: `Measure the baseline without an index. Write down the node type, Rows Removed by Filter, Buffers and Execution Time on paper.` },
@@ -146,7 +146,7 @@ The boundary is not a fixed number. It is the result of a cost calculation. This
 
 [[SELECT * FROM orders WHERE customer_id = 77]]`,
           hints: [`CREATE INDEX index_name ON table (column);`, `CREATE INDEX idx_orders_customer ON orders (customer_id);`, `After CREATE INDEX, run EXPLAIN SELECT … and you can see the plan change yourself.`],
-          explain: `One customer's orders are a tiny part of the table, so the selectivity is high. Once the index exists, the planner uses it right away. You should almost always create an index on the FK column of a child table.`,
+          explain: `One customer's orders are a tiny part of the table, so the condition is highly selective: it matches only a small fraction of the rows. Once the index exists, the planner uses it right away. You should almost always create an index on the FK column of a child table.`,
           expectMessage: `The plan still contains a Seq Scan. Create an index on the customer_id column of orders.`,
         },
         'p02-p2': {
@@ -163,7 +163,7 @@ The boundary is not a fixed number. It is the result of a cost calculation. This
       paper: { task: `Insert keys one by one into an empty B+tree and draw the result. Rule: **a node holds at most 3 keys.** When a fourth key arrives in a leaf, split it into the first 2 and the last 2, and **copy** the first key of the right node up to the parent. When an internal node (including the root) overflows, split it into the first 2 / the middle 1 / the last 1, and **move** the middle key up to the parent (it is not a copy).
 
 1. Insert 5, 15, 25, 35, 45, 55, 65, 75, 85 in this order and draw the tree. Draw a new picture every time a split happens.
-2. Connect the leaves with arrows, and colour the nodes you visit when you look for "35 or more and 60 or less".
+2. Connect the leaves with arrows, and color the nodes you visit when you look for "35 or more and 60 or less".
 3. What happens when you insert 95 as well? What is the height of the tree?
 4. Check with a real index: how many pages does the events table have, and how many pages does its primary key index have? Estimate and write down how many pages you read to find user_id = 42 with a Seq Scan and with an index.` },
     },
@@ -288,11 +288,11 @@ A B-tree is sorted by the **column value itself.** If you wrap the column in a f
 | [[name LIKE '%kim']] | [[LIKE 'kim%']] with a fixed prefix, or a dedicated index such as trigram |
 | [[lower(email) = 'x']] | If you cannot change the expression, use an expression index |
 
-> A favourite interview question: "Why does a function on a column in the WHERE clause make the query slow?" Because the database can no longer use the sort order of the index, so it reads everything.
+> A favorite interview question: "Why does a function on a column in the WHERE clause make the query slow?" Because the database can no longer use the sort order of the index, so it reads everything.
 `,
       steps: [
         { say: `This is the baseline for a "queue" query that fetches the 20 oldest pending orders.` },
-        { say: `Create a partial index that holds only the pending rows. For comparison, also create a normal index that holds all rows, and compare the sizes. Predict before you run it: how many times bigger will it be?`, note: `Pending orders are a tiny part of the table, so the partial index is much smaller. No matter how many completed orders pile up, this index does not grow.` },
+        { say: `Create a partial index that holds only the pending rows. For comparison, also create a normal index that holds all rows, and compare the sizes. Predict before you run it: how many times bigger will the normal index be than the partial index?`, note: `Pending orders are a tiny part of the table, so the partial index is much smaller. No matter how many completed orders pile up, this index does not grow.` },
         { say: `Drop the normal index and see which queries use the partial index and which cannot.`, note: `The pending query uses the partial index and has no Sort either. The completed query cannot use it, because those rows are not in the index at all.` },
         { say: `This is a sargable experiment. Create an index on event_time and look at the plan of a query that casts the column to a date before comparing. Will it use the index?`, note: `It is a Seq Scan even though the index exists. The index is sorted by the value of event_time. It is not sorted by event_time::date.` },
         { say: `Fix it with a range condition that does not touch the column, so that it returns the same result.`, note: `Now the database reads only one day's range from the index. Make it a habit to write date conditions as a half-open interval (>= start, < next day).` },

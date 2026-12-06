@@ -1,4 +1,20 @@
 export default {
+  // the small pattern badge on each easy problem (keys are the Korean source strings)
+  patterns: {
+    '계산 컬럼 · 별칭': 'Computed column · alias',
+    'NULL 함정': 'NULL trap',
+    '집계 함수': 'Aggregate functions',
+    'count(*) 와 count(컬럼)': 'count(*) vs count(column)',
+    '연결 테이블 · JOIN 두 번': 'Junction table · two JOINs',
+    '값 하나를 돌려주는 서브쿼리': 'Scalar subquery',
+    '상관 서브쿼리': 'Correlated subquery',
+    '최댓값 아래의 최댓값': 'Max below the max',
+    '조건부 집계': 'Conditional aggregation',
+    '비율 · 정수 나눗셈': 'Ratio · integer division',
+    '중복 제거': 'Deduplication',
+    '날짜 범위': 'Date range',
+    '누적 합': 'Running total',
+  },
   groups: {
     g1: { tip: `Pull only the rows and columns you want from one table. WHERE filters rows, ORDER BY sorts them, and LIMIT cuts the result short.` },
     g2: { tip: `NULL is not zero and not an empty string. It means "unknown". Comparing with it gives neither true nor false, so rows disappear without any warning.` },
@@ -119,7 +135,7 @@ export default {
     },
     z22: {
       prompt: `For each department, return the department name (department), the name (name), and the salary (salary) of the employee with the **highest salary**. If there is a tie, include everyone. Exclude employees who have no department.`,
-      hints: [`First think of a subquery that finds "the highest salary in my department": [[SELECT max(e2.salary) FROM employees e2 WHERE e2.dept_id = e.dept_id]]`, `In the outer query, use [[WHERE e.salary = (그 서브쿼리)]]`, `If you use GROUP BY and select max(name), the name and the salary can come from different people.`],
+      hints: [`First think of a subquery that finds "the highest salary in my department": [[SELECT max(e2.salary) FROM employees e2 WHERE e2.dept_id = e.dept_id]]`, `In the outer query, use [[WHERE e.salary = (that subquery)]]`, `If you use GROUP BY and select max(name), the name and the salary can come from different people.`],
       explain: `The inner query refers to a value of the outer row (e.dept_id), so it is calculated again for every row. This is called a correlated subquery. It is the basic form of the "row with the maximum value in each group" problem.`,
     },
     z23: {
@@ -129,7 +145,7 @@ export default {
     },
     z24: {
       prompt: `Assign a grade (grade) to each student: **A** for 90 or above, **B** for 70 or above, **C** for anything else, and **미제출** if there is no score.`,
-      hints: [`[[CASE WHEN 조건 THEN 값 WHEN 조건 THEN 값 ELSE 값 END]]`, `CASE checks the lines from the top, one by one. It stops at the first line that matches.`, `NULL is never true in any comparison, so it falls to ELSE. Put the NULL check at the top.`],
+      hints: [`[[CASE WHEN condition THEN value WHEN condition THEN value ELSE value END]]`, `CASE checks the lines from the top, one by one. It stops at the first line that matches.`, `NULL is never true in any comparison, so it falls to ELSE. Put the NULL check at the top.`],
       explain: `CASE checks the conditions in order. So if you write the 90 line first, the 70 line only receives scores from 70 to 89. If you do not handle NULL first, a missing score becomes C.`,
     },
     z25: {
@@ -139,7 +155,7 @@ export default {
     },
     z26: {
       prompt: `Return the **submission rate** (submit_rate) of each class as a percentage: number of submitters ÷ number of students × 100, rounded to one decimal place. Sort by class name in ascending order.`,
-      hints: [`The number of submitters is [[count(score)]]. The number of students is [[count(*)]].`, `Integer divided by integer drops the decimal part. Multiply by [[100.0]] first to get a decimal number.`, `[[round(값, 1)]]`],
+      hints: [`The number of submitters is [[count(score)]]. The number of students is [[count(*)]].`, `Integer divided by integer drops the decimal part. Multiply by [[100.0]] first to get a decimal number.`, `[[round(value, 1)]]`],
       explain: `In PostgreSQL, 2 / 3 is 0. This is the most common bug when you calculate a ratio. Get into the habit of multiplying the numerator by a decimal such as 100.0 first.`,
     },
     z27: {
