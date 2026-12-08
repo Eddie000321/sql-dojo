@@ -20,6 +20,15 @@ ALLOWED_HOSTS = {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Module workers and WebAssembly need consistent MIME types on every OS.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".css": "text/css",
+        ".wasm": "application/wasm",
+    }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -102,9 +111,9 @@ if __name__ == "__main__":
     try:
         server = Server(("127.0.0.1", PORT), Handler)
     except OSError as exc:
-        sys.exit(f"포트 {PORT}을 열 수 없습니다: {exc}")
-    print(f"SQL Dojo → http://localhost:{PORT}/   (끝내려면 Ctrl+C)")
+        sys.exit(f"Cannot listen on port {PORT}: {exc}")
+    print(f"SQL Dojo: http://localhost:{PORT}/   (Press Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n서버를 종료했습니다.")
+        print("\nServer stopped.")

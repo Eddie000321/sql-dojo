@@ -7,3 +7,8 @@ __pycache__/
 progress/
 
 .DS_Store
+
+# Generated GitHub Pages site
+/_site/
+/.site-build-*/
+*.pyc
