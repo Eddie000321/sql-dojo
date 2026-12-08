@@ -259,7 +259,7 @@ function mountHome(root) {
       <p class="lede">${T('개념 하나를 다섯 가지 방법으로 통과시키고, 잊을 만할 때 다시 꺼냅니다. 진짜 PostgreSQL이 이 화면 안에서 돌아가므로 설치 없이 바로 실행하고 채점받습니다.', 'Each concept goes through five kinds of practice and comes back just before you would forget it. A real PostgreSQL runs inside this page, so you can run and grade your SQL with nothing to install.')}</p>
     </section>
 
-    <section class="today">
+    <section class="home-today">
       <div class="card">
         <span class="card-k">${T('① 복습', '① Review')}</span>
         <h3>${due.length ? T(`${due.length}개가 기다립니다`, `${due.length} waiting for you`) : T('오늘은 비어 있습니다', 'Nothing due today')}</h3>
