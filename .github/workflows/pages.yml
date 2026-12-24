@@ -60,6 +60,8 @@ jobs:
         run: node tools/verify-en.mjs
       - name: Verify database simulators
         run: node tools/verify-sims.mjs
+      - name: Verify saved progress across tabs
+        run: node tools/verify-store.mjs
       - name: Build static site
         run: python tools/build_site.py
       - name: Upload Pages artifact
