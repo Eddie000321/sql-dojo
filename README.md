@@ -135,6 +135,7 @@ Run from the repository root:
 node tools/verify.mjs
 node tools/verify-en.mjs
 node tools/verify-sims.mjs
+node tools/verify-store.mjs
 python3 tools/test_web.py
 ```
 

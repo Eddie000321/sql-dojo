@@ -800,7 +800,7 @@ function mountLesson(root, parts) {
           if (!s.expectError) toast(T('오류가 났습니다. 예제와 한 글자씩 비교해 보세요.', 'That raised an error. Compare it with the example character by character.'), 'bad');
           return;
         }
-        if (!state[i]) store.setFollow(L.id, i, ws.loaded ? 'loaded' : 'typed');
+        if (!store.lesson(L.id).follow[i]) store.setFollow(L.id, i, ws.loaded ? 'loaded' : 'typed');
         st.followActive = null;
         if (steps.every((_, j) => store.lesson(L.id).follow[j])) complete('follow');
         renderFollow();

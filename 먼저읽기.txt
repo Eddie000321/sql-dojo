@@ -78,6 +78,7 @@ content/t0-foundations.js … t4-dba.js 가 레슨 본문이고, content/easy.js
   node tools/verify.mjs               모든 예제·모범 답안·확인 쿼리를 실제 엔진에서 실행
   node tools/verify.mjs --track t1    한 트랙만 (--track easy 는 쉬운 문제만)
   node tools/verify.mjs --part internals-2   원리 트랙의 조각 파일 하나만
+  node tools/verify-store.mjs         탭을 여러 개 열어도 진도가 서로 덮어써지지 않는지 확인
   node tools/dump-lesson.mjs internals-2 r06-bplus-tree --read
                                       원리 레슨 하나의 본문·문제·정답·카드를 검토용으로 출력
   node tools/q.mjs "select 1"         실습 DB에 임의의 SQL 실행
